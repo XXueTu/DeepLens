@@ -4,6 +4,8 @@
 *.dll
 *.so
 *.dylib
+api
+im-gateway
 
 # Test binary, built with "go test -c"
 *.test
@@ -32,3 +34,11 @@ main
 # OS X generated file
 .DS_Store
 
+# Next.js build output
+frontend/.next/
+frontend/out/
+frontend/node_modules/
+frontend/.env*.local
+
+# npm
+node_modules/

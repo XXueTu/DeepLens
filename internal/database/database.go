@@ -19,6 +19,12 @@ type Service interface {
 	// The keys and values in the map are service-specific.
 	Health() map[string]string
 
+	// DB returns the underlying *sql.DB for repositories and migrations.
+	DB() *sql.DB
+
+	// RunMigrations applies all pending SQL migrations.
+	RunMigrations(migrationsDir string) error
+
 	// Close terminates the database connection.
 	// It returns an error if the connection cannot be closed.
 	Close() error
@@ -54,7 +60,14 @@ func New() Service {
 	return dbInstance
 }
 
-// Health checks the health of the database connection by pinging the database.
+func (s *service) DB() *sql.DB {
+	return s.db
+}
+
+// RunMigrations applies all pending SQL migrations from the given directory.
+func (s *service) RunMigrations(migrationsDir string) error {
+	return RunMigrations(s.db, os.DirFS(migrationsDir))
+}
 // It returns a map with keys indicating various health statistics.
 func (s *service) Health() map[string]string {
 	ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)

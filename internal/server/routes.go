@@ -23,8 +23,65 @@ func (s *Server) RegisterRoutes() http.Handler {
 	}))
 
 	r.Get("/", s.HelloWorldHandler)
-
 	r.Get("/health", s.healthHandler)
+
+	r.Route("/api/v1", func(r chi.Router) {
+		// Agents
+		r.Route("/agents", func(r chi.Router) {
+			r.Get("/", s.listAgentsHandler)
+			r.Post("/", s.createAgentHandler)
+			r.Route("/{id}", func(r chi.Router) {
+				r.Get("/", s.getAgentHandler)
+				r.Put("/", s.updateAgentHandler)
+				r.Delete("/", s.deleteAgentHandler)
+				r.Post("/chat", s.chatHandler)
+			})
+		})
+
+		// Sessions
+		r.Route("/sessions", func(r chi.Router) {
+			r.Get("/", s.listSessionsHandler)
+			r.Post("/", s.createSessionHandler)
+			r.Route("/{id}", func(r chi.Router) {
+				r.Get("/", s.getSessionHandler)
+				r.Delete("/", s.deleteSessionHandler)
+			})
+		})
+		// Admin: Skills
+		r.Route("/skills", func(r chi.Router) {
+			r.Get("/", s.listSkillsHandler)
+			r.Post("/", s.createSkillHandler)
+			r.Delete("/{id}", s.deleteSkillHandler)
+		})
+
+		// Admin: Datasets
+		r.Route("/datasets", func(r chi.Router) {
+			r.Get("/", s.listDatasetsHandler)
+			r.Post("/", s.createDatasetHandler)
+			r.Delete("/{id}", s.deleteDatasetHandler)
+		})
+
+		// Admin: Model Keys
+		r.Route("/model-keys", func(r chi.Router) {
+			r.Get("/", s.listModelKeysHandler)
+			r.Post("/", s.createModelKeyHandler)
+			r.Delete("/{id}", s.deleteModelKeyHandler)
+		})
+
+		// Admin: MCP Servers
+		r.Route("/mcp-servers", func(r chi.Router) {
+			r.Get("/", s.listMCPServersHandler)
+			r.Post("/", s.createMCPServerHandler)
+			r.Delete("/{id}", s.deleteMCPServerHandler)
+		})
+
+		// Admin: Cron Jobs
+		r.Route("/cron-jobs", func(r chi.Router) {
+			r.Get("/", s.listCronJobsHandler)
+			r.Post("/", s.createCronJobHandler)
+			r.Delete("/{id}", s.deleteCronJobHandler)
+		})
+	})
 
 	return r
 }

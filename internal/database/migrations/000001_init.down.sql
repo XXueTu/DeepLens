@@ -1,0 +1,12 @@
+DROP TABLE IF EXISTS im_channels;
+DROP TABLE IF EXISTS cron_jobs;
+DROP TABLE IF EXISTS mcp_servers;
+DROP TABLE IF EXISTS model_keys;
+DROP TABLE IF EXISTS dataset_chunks;
+DROP TABLE IF EXISTS dataset_documents;
+DROP TABLE IF EXISTS datasets;
+DROP TABLE IF EXISTS skills;
+DROP TABLE IF EXISTS tool_calls;
+DROP TABLE IF EXISTS messages;
+DROP TABLE IF EXISTS sessions;
+DROP TABLE IF EXISTS agents;

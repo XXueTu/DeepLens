@@ -9,7 +9,9 @@ import (
 
 	_ "github.com/joho/godotenv/autoload"
 
+	"DeepLens/internal/agent"
 	"DeepLens/internal/database"
+	"DeepLens/internal/session"
 )
 
 type Server struct {
@@ -17,21 +19,42 @@ type Server struct {
 
 	db           database.Service
 	redisService database.RedisService
+
+	agentRepo    *agent.AgentRepository
+	sessionRepo  *session.Repository
+	agentRuntime *agent.AgentRuntime
 }
 
 func NewServer() *http.Server {
 	port, _ := strconv.Atoi(os.Getenv("PORT"))
-	NewServer := &Server{
+	dbSvc := database.New()
+	db := dbSvc.DB()
+
+	agentRepo := agent.NewAgentRepository(db)
+	sessionRepo := session.NewRepository(db)
+	agentRuntime := agent.NewAgentRuntime(sessionRepo, agent.NewMockExecutor())
+
+	// Run database migrations on startup.
+	if err := dbSvc.RunMigrations("./internal/database/migrations"); err != nil {
+		fmt.Fprintf(os.Stderr, "migration error: %v\n", err)
+		os.Exit(1)
+	}
+
+	serverImpl := &Server{
 		port: port,
 
-		db:           database.New(),
+		db:           dbSvc,
 		redisService: database.NewRedis(),
+
+		agentRepo:    agentRepo,
+		sessionRepo:  sessionRepo,
+		agentRuntime: agentRuntime,
 	}
 
 	// Declare Server config
 	server := &http.Server{
-		Addr:         fmt.Sprintf(":%d", NewServer.port),
-		Handler:      NewServer.RegisterRoutes(),
+		Addr:         fmt.Sprintf(":%d", serverImpl.port),
+		Handler:      serverImpl.RegisterRoutes(),
 		IdleTimeout:  time.Minute,
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 30 * time.Second,
