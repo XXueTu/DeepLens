@@ -8,6 +8,7 @@ import (
 
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
+	"github.com/testcontainers/testcontainers-go/modules/redis"
 	"github.com/testcontainers/testcontainers-go/wait"
 )
 
@@ -53,16 +54,53 @@ func mustStartPostgresContainer() (func(context.Context, ...testcontainers.Termi
 	return dbContainer.Terminate, err
 }
 
+func mustStartRedisContainer() (func(context.Context, ...testcontainers.TerminateOption) error, error) {
+	dbContainer, err := redis.Run(
+		context.Background(),
+		"docker.io/redis:7.2.4",
+		redis.WithSnapshotting(10, 1),
+		redis.WithLogLevel(redis.LogLevelVerbose),
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	dbHost, err := dbContainer.Host(context.Background())
+	if err != nil {
+		return dbContainer.Terminate, err
+	}
+
+	dbPort, err := dbContainer.MappedPort(context.Background(), "6379/tcp")
+	if err != nil {
+		return dbContainer.Terminate, err
+	}
+
+	redisAddress = dbHost
+	redisPort = dbPort.Port()
+	redisDatabase = "0"
+
+	return dbContainer.Terminate, err
+}
+
 func TestMain(m *testing.M) {
-	teardown, err := mustStartPostgresContainer()
+	pgTeardown, err := mustStartPostgresContainer()
 	if err != nil {
 		log.Fatalf("could not start postgres container: %v", err)
 	}
 
+	redisTeardown, err := mustStartRedisContainer()
+	if err != nil {
+		log.Fatalf("could not start redis container: %v", err)
+	}
+
 	m.Run()
 
-	if teardown != nil && teardown(context.Background()) != nil {
+	if pgTeardown != nil && pgTeardown(context.Background()) != nil {
 		log.Fatalf("could not teardown postgres container: %v", err)
+	}
+
+	if redisTeardown != nil && redisTeardown(context.Background()) != nil {
+		log.Fatalf("could not teardown redis container: %v", err)
 	}
 }
 

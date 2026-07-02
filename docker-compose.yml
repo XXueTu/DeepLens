@@ -16,8 +16,14 @@ services:
       BLUEPRINT_DB_USERNAME: ${BLUEPRINT_DB_USERNAME}
       BLUEPRINT_DB_PASSWORD: ${BLUEPRINT_DB_PASSWORD}
       BLUEPRINT_DB_SCHEMA: ${BLUEPRINT_DB_SCHEMA}
+      BLUEPRINT_REDIS_ADDRESS: ${BLUEPRINT_REDIS_ADDRESS}
+      BLUEPRINT_REDIS_PORT: ${BLUEPRINT_REDIS_PORT}
+      BLUEPRINT_REDIS_PASSWORD: ${BLUEPRINT_REDIS_PASSWORD}
+      BLUEPRINT_REDIS_DATABASE: ${BLUEPRINT_REDIS_DATABASE}
     depends_on:
       psql_bp:
+        condition: service_healthy
+      redis_bp:
         condition: service_healthy
     networks:
       - blueprint
@@ -46,6 +52,19 @@ services:
       - psql_volume_bp:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "sh -c 'pg_isready -U ${BLUEPRINT_DB_USERNAME} -d ${BLUEPRINT_DB_DATABASE}'"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - blueprint
+  redis_bp:
+    image: redis:7.2.4
+    restart: unless-stopped
+    ports:
+      - "${BLUEPRINT_REDIS_PORT}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 5s
       retries: 3
