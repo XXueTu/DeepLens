@@ -167,11 +167,45 @@ func (s *Server) listMCPServersHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createMCPServerHandler(w http.ResponseWriter, r *http.Request) {
-	adminCreate(s.adminDB(), w, r, "mcp_servers", []string{"name", "config"})
+	var body struct {
+		Name      string            `json:"name"`
+		Transport string            `json:"transport"`
+		Command   string            `json:"command"`
+		Endpoint  string            `json:"endpoint"`
+		Env       map[string]string `json:"env"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		respondError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	envJSON, _ := json.Marshal(body.Env)
+	id := uuid.New().String()
+	_, err := s.adminDB().ExecContext(r.Context(),
+		`INSERT INTO mcp_servers (id, name, transport, command, endpoint, env) VALUES ($1, $2, $3, $4, $5, $6)`,
+		id, body.Name, body.Transport, body.Command, body.Endpoint, envJSON)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	if s.mcpManager != nil {
+		_ = s.mcpManager.OnCreated(r.Context(), id)
+	}
+
+	respondJSON(w, http.StatusCreated, map[string]any{"id": id})
 }
 
 func (s *Server) deleteMCPServerHandler(w http.ResponseWriter, r *http.Request) {
-	adminDelete(s.adminDB(), w, r, "mcp_servers")
+	id := chi.URLParam(r, "id")
+	if s.mcpManager != nil {
+		_ = s.mcpManager.OnDeleted(r.Context(), id)
+	}
+	_, err := s.adminDB().ExecContext(r.Context(), `DELETE FROM mcp_servers WHERE id = $1`, id)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	respondJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
 }
 
 // --- Cron Jobs ---
@@ -226,4 +260,22 @@ func (s *Server) createCronJobHandler(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) deleteCronJobHandler(w http.ResponseWriter, r *http.Request) {
 	adminDelete(s.adminDB(), w, r, "cron_jobs")
+}
+
+// listMCPToolsHandler returns all tools discovered from connected MCP servers.
+func (s *Server) listMCPToolsHandler(w http.ResponseWriter, r *http.Request) {
+	if s.mcpManager == nil {
+		respondJSON(w, http.StatusOK, map[string]any{"tools": []any{}})
+		return
+	}
+	tools := s.mcpManager.Runtime().ListTools()
+	var out []map[string]any
+	for _, t := range tools {
+		out = append(out, map[string]any{
+			"name":        t.Name(),
+			"description": t.Description(),
+			"schema":      t.Schema(),
+		})
+	}
+	respondJSON(w, http.StatusOK, map[string]any{"tools": out})
 }

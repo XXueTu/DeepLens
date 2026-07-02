@@ -81,6 +81,9 @@ func (s *Server) RegisterRoutes() http.Handler {
 			r.Post("/", s.createCronJobHandler)
 			r.Delete("/{id}", s.deleteCronJobHandler)
 		})
+
+		// MCP tool discovery
+		r.Get("/mcp-tools", s.listMCPToolsHandler)
 	})
 
 	return r

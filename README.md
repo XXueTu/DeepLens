@@ -140,6 +140,9 @@ go run ./cmd/im-gateway
 - `GET/POST/DELETE /api/v1/mcp-servers`
 - `GET/POST/DELETE /api/v1/cron-jobs`
 
+### MCP Discovery
+- `GET /api/v1/mcp-tools` — list tools exposed by connected MCP servers
+
 ## agent.md Format
 
 ```markdown
@@ -201,8 +204,8 @@ make clean    # 清理二进制
 - [x] 微信/飞书适配器桩
 - [ ] Eino 真实 LLM 编排（待依赖可下载）
 - [ ] RAG 检索流水线
-- [ ] Cron 调度器执行 Agent
-- [ ] MCP Client/Runtime 完整实现
+- [x] Cron 调度器执行 Agent
+- [x] MCP Client/Runtime 完整实现（stdio/SSE、健康检查、工具发现、Eino 适配器）
 
 ## License
 
