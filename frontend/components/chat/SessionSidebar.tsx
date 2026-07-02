@@ -34,7 +34,13 @@ export function SessionSidebar({
       .then((data) => setSessions(data.sessions || []));
     fetch("/api/v1/agents")
       .then((r) => r.json())
-      .then((data) => setAgents(data.agents || []));
+      .then((data) => {
+        const list = data.agents || [];
+        setAgents(list);
+        if (list.length > 0 && agentId === "default-agent") {
+          onSelectAgent(list[0].id || "");
+        }
+      });
   }, []);
 
   const createSession = async () => {

@@ -40,6 +40,12 @@ func NewServer() *http.Server {
 		os.Exit(1)
 	}
 
+	// Seed default agent if none exists.
+	if err := agent.SeedDefaultAgent(db); err != nil {
+		fmt.Fprintf(os.Stderr, "seed error: %v\n", err)
+		os.Exit(1)
+	}
+
 	serverImpl := &Server{
 		port: port,
 

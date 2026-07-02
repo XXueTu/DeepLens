@@ -1,5 +1,5 @@
 services:
-  app:
+  api:
     build:
       context: .
       dockerfile: Dockerfile
@@ -26,21 +26,38 @@ services:
       redis_bp:
         condition: service_healthy
     networks:
-      - blueprint
+      - deeplens
   frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - 3000:3000
+    networks:
+      - deeplens
+  im-gateway:
     build:
       context: .
       dockerfile: Dockerfile
-      target: frontend
+      target: im-gateway
     restart: unless-stopped
-    depends_on:
-      - app
     ports:
-      - 5173:5173
+      - ${IM_GATEWAY_PORT}:${IM_GATEWAY_PORT}
+    environment:
+      PORT: ${IM_GATEWAY_PORT}
+      CORE_API_URL: http://api:${PORT}
+      IM_GATEWAY_AGENT_ID: ${IM_GATEWAY_AGENT_ID}
+      DINGTALK_WEBHOOK_SECRET: ${DINGTALK_WEBHOOK_SECRET}
+      DINGTALK_ACCESS_TOKEN: ${DINGTALK_ACCESS_TOKEN}
+    depends_on:
+      - api
     networks:
-      - blueprint
+      - deeplens
   psql_bp:
-    image: postgres:latest
+    image: pgvector/pgvector:pg16
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${BLUEPRINT_DB_DATABASE}
@@ -57,7 +74,7 @@ services:
       retries: 3
       start_period: 15s
     networks:
-      - blueprint
+      - deeplens
   redis_bp:
     image: redis:7.2.4
     restart: unless-stopped
@@ -70,9 +87,9 @@ services:
       retries: 3
       start_period: 15s
     networks:
-      - blueprint
+      - deeplens
 
 volumes:
   psql_volume_bp:
 networks:
-  blueprint:
+  deeplens:
